@@ -119,7 +119,7 @@ function transformData(data: RawSplitMonitorData) {
       maxOuts.length ? { name: maxOutsText } : {},
       forceOffs.length ? { name: forceOffsText } : {},
       peds.length ? { name: pedestriansText } : {},
-      unknowns ? { name: unknownsText } : {},
+      unknowns.length > 0 ? { name: unknownsText } : {},
     ],
   })
 
