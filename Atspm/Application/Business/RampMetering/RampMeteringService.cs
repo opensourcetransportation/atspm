@@ -63,7 +63,7 @@ namespace Utah.Udot.Atspm.Business.RampMetering
             var (startup, shutdown) = GetStartUpAndShutdownEvents(startUpAndShutdownWarningEvents, options);
 
             var mainlineAvgSpeedsList = mainlineAvgSpeedEvents.Select(e => new DataPointForDouble(e.Timestamp, (e.EventParam * speedMultiplier))).ToList();
-            var mainlineAvgOccurrenceList = mainlineAvgOccurrenceEvents.Select(e => new DataPointForDouble(e.Timestamp, (e.EventParam / 10))).ToList();
+            var mainlineAvgOccurrenceList = mainlineAvgOccurrenceEvents.Select(e => new DataPointForDouble(e.Timestamp, e.EventParam / 10.0)).ToList();
             var mainlineAvgFlowList = mainlineAvgFlowEvents.Select(e => new DataPointForDouble(e.Timestamp, e.EventParam)).ToList();
 
             var lanesActiveRateList = GetDescriptionWithDataPoints(activeRateEvents, options, activeRateCodes[0]);
