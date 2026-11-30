@@ -161,9 +161,13 @@ namespace Utah.Udot.Atspm.Data
                 {
                     property.HasComputedColumnSql("\"End\" > \"Start\"");
                 }
+                else if (this.Database.ProviderName == "Pomelo.EntityFrameworkCore.MySql")
+                {
+                    property.HasComputedColumnSql("`End` > `Start`");
+                }
                 else
                 {
-                    property.HasComputedColumnSql("[End] > [Start]");
+                    property.HasComputedColumnSql("CAST(CASE WHEN [End] > [Start] THEN 1 ELSE 0 END AS bit)");
                 }
             });
 

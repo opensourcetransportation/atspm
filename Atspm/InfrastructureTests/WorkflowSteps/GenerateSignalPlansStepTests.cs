@@ -227,6 +227,57 @@ namespace Utah.Udot.ATSPM.InfrastructureTests.WorkflowSteps
         }
 
         /// <summary>
+        /// Verifies that when multiple plan changes occur at the same timestamp, only the last plan is kept.
+        /// </summary>
+        [Theory]
+        [InlineData(false, 255)]
+        [InlineData(true, 254)]
+        [Trait(nameof(GenerateSignalPlansStep), "Process")]
+        public async Task Process_KeepsLastPlan_WhenMultiplePlansShareSameTimestamp(bool repeatFirstPlan, short expectedPlan)
+        {
+            var sut = new GenerateSignalPlansStep();
+            var timestamp = new DateTime(2026, 11, 13, 12, 4, 23);
+
+            var inputEvents = new List<IndianaEvent>
+            {
+                new() { LocationIdentifier = "7227", EventParam = 254, EventCode = 131, Timestamp = timestamp },
+                new() { LocationIdentifier = "7227", EventParam = 255, EventCode = 131, Timestamp = timestamp }
+            };
+
+            if (repeatFirstPlan)
+            {
+                inputEvents.Add(new IndianaEvent { LocationIdentifier = "7227", EventParam = 254, EventCode = 131, Timestamp = timestamp });
+            }
+
+            var flatPlans = (await ExecuteStepAsync(sut, TestLocation, inputEvents)).ToList();
+            var plan = Assert.Single(flatPlans);
+            Assert.Equal(expectedPlan, plan.PlanNumber);
+            Assert.Equal(timestamp, plan.Start);
+        }
+
+        /// <summary>
+        /// Verifies that event timestamps are truncated to microsecond precision and simultaneous plans within the same microsecond collapse to the last plan.
+        /// </summary>
+        [Fact]
+        [Trait(nameof(GenerateSignalPlansStep), "Process")]
+        public async Task Process_TruncatesTimestampsToMicroseconds_AndKeepsLastPlan()
+        {
+            var sut = new GenerateSignalPlansStep();
+            var baseMicrosecond = new DateTime(2026, 11, 10, 21, 49, 22).AddTicks(6999990);
+
+            var inputEvents = new List<IndianaEvent>
+            {
+                new() { LocationIdentifier = "7178", EventParam = 13, EventCode = 131, Timestamp = baseMicrosecond.AddTicks(2) },
+                new() { LocationIdentifier = "7178", EventParam = 14, EventCode = 131, Timestamp = baseMicrosecond.AddTicks(9) }
+            };
+
+            var flatPlans = (await ExecuteStepAsync(sut, TestLocation, inputEvents)).ToList();
+            var plan = Assert.Single(flatPlans);
+            Assert.Equal(14, plan.PlanNumber);
+            Assert.Equal(baseMicrosecond, plan.Start);
+        }
+
+        /// <summary>
         /// Verifies that corrupted payloads do not deadlock stream completion.
         /// </summary>
         [Fact]

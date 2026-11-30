@@ -305,6 +305,131 @@ namespace Utah.Udot.ATSPM.InfrastructureTests.WorkflowSteps
         }
 
         /// <summary>
+        /// Verifies that incoming sub-microsecond event timestamps are truncated to microsecond precision in <see cref="SignalTimingPlansWorkflow"/> before reconciling against existing stored plans.
+        /// </summary>
+        [Fact]
+        public async Task Workflow_TruncatesTimestampsToMicroseconds_BeforeReconcilingReplay()
+        {
+            const string location = "7178";
+            var storedStart = new DateTime(2026, 11, 10, 21, 49, 22).AddTicks(6999990);
+            var next = storedStart.AddMinutes(1);
+
+            _context.SignalTimingPlans.Add(new SignalTimingPlan
+            {
+                LocationIdentifier = location,
+                PlanNumber = 13,
+                Start = storedStart,
+                End = next.AddMinutes(1)
+            });
+            await _context.SaveChangesAsync();
+
+            _mockRepo.Setup(r => r.LookupAsync(It.IsAny<SignalTimingPlan>()))
+                .ReturnsAsync((SignalTimingPlan p) => _context.SignalTimingPlans.FirstOrDefault(x => x.LocationIdentifier == p.LocationIdentifier && x.PlanNumber == p.PlanNumber && x.Start == p.Start));
+
+            _mockRepo.Setup(r => r.AddAsync(It.IsAny<SignalTimingPlan>()))
+                .Callback<SignalTimingPlan>(p =>
+                {
+                    _context.SignalTimingPlans.Add(p);
+                    _context.SaveChanges();
+                })
+                .Returns(Task.CompletedTask);
+
+            _mockRepo.Setup(r => r.UpdateAsync(It.IsAny<SignalTimingPlan>()))
+                .Callback<SignalTimingPlan>(p =>
+                {
+                    _context.SignalTimingPlans.Update(p);
+                    _context.SaveChanges();
+                })
+                .Returns(Task.CompletedTask);
+
+            var workflow = new SignalTimingPlansWorkflow(_mockScopeFactory.Object, batchSize: 10, parallelProcesses: 1);
+            await workflow.Initialize();
+            await workflow.Input.SendAsync(new IndianaEvent { LocationIdentifier = location, EventCode = 131, EventParam = 13, Timestamp = storedStart.AddTicks(9) });
+            await workflow.Input.SendAsync(new IndianaEvent { LocationIdentifier = location, EventCode = 131, EventParam = 13, Timestamp = next.AddTicks(9) });
+            workflow.Input.Complete();
+
+            while (await workflow.Output.OutputAvailableAsync())
+            {
+                while (workflow.Output.TryReceive(out _)) { }
+            }
+
+            await workflow.Output.Completion;
+
+            var rows = _context.SignalTimingPlans
+                .AsNoTracking()
+                .Where(p => p.LocationIdentifier == location)
+                .OrderBy(p => p.Start)
+                .ToList();
+
+            Assert.Collection(rows,
+                plan => Assert.Equal((storedStart, next), (plan.Start, plan.End)),
+                plan => Assert.Equal((next, DateTime.MinValue), (plan.Start, plan.End)));
+        }
+
+        /// <summary>
+        /// Verifies that simultaneous plan changes at the same timestamp keep only the final plan through <see cref="SignalTimingPlansWorkflow"/> and match <see cref="PlanService"/>.
+        /// </summary>
+        [Theory]
+        [InlineData(false, 255)]
+        [InlineData(true, 254)]
+        public async Task Workflow_KeepsLastPlan_WhenSimultaneousPlanChangesOccur(bool repeatFirstPlan, short expectedPlan)
+        {
+            const string location = "7227";
+            var start = new DateTime(2026, 11, 13, 12, 4, 23);
+            var end = start.AddMilliseconds(6300);
+
+            _mockRepo.Setup(r => r.LookupAsync(It.IsAny<SignalTimingPlan>()))
+                .ReturnsAsync((SignalTimingPlan p) => _context.SignalTimingPlans.FirstOrDefault(x => x.LocationIdentifier == p.LocationIdentifier && x.PlanNumber == p.PlanNumber && x.Start == p.Start));
+
+            _mockRepo.Setup(r => r.AddAsync(It.IsAny<SignalTimingPlan>()))
+                .Callback<SignalTimingPlan>(p =>
+                {
+                    _context.SignalTimingPlans.Add(p);
+                    _context.SaveChanges();
+                })
+                .Returns(Task.CompletedTask);
+
+            _mockRepo.Setup(r => r.UpdateAsync(It.IsAny<SignalTimingPlan>()))
+                .Callback<SignalTimingPlan>(p =>
+                {
+                    _context.SignalTimingPlans.Update(p);
+                    _context.SaveChanges();
+                })
+                .Returns(Task.CompletedTask);
+
+            var workflow = new SignalTimingPlansWorkflow(_mockScopeFactory.Object, batchSize: 50000, parallelProcesses: 4);
+            await workflow.Initialize();
+            await workflow.Input.SendAsync(new IndianaEvent { LocationIdentifier = location, EventCode = 131, EventParam = 254, Timestamp = start });
+            await workflow.Input.SendAsync(new IndianaEvent { LocationIdentifier = location, EventCode = 131, EventParam = 255, Timestamp = start });
+            if (repeatFirstPlan)
+            {
+                await workflow.Input.SendAsync(new IndianaEvent { LocationIdentifier = location, EventCode = 131, EventParam = 254, Timestamp = start });
+            }
+            await workflow.Input.SendAsync(new IndianaEvent { LocationIdentifier = location, EventCode = 131, EventParam = 7, Timestamp = end });
+            workflow.Input.Complete();
+
+            while (await workflow.Output.OutputAvailableAsync())
+            {
+                while (workflow.Output.TryReceive(out _)) { }
+            }
+
+            await workflow.Output.Completion;
+
+            var rows = _context.SignalTimingPlans
+                .AsNoTracking()
+                .Where(p => p.LocationIdentifier == location)
+                .OrderBy(p => p.Start)
+                .ToList();
+
+            Assert.Collection(rows,
+                plan => Assert.Equal((expectedPlan, start, end), (plan.PlanNumber, plan.Start, plan.End)),
+                plan => Assert.Equal(((short)7, end, DateTime.MinValue), (plan.PlanNumber, plan.Start, plan.End)));
+
+            var reportPlan = Assert.Single(new PlanService().GetPlans(location, start, end, rows));
+            Assert.Equal(expectedPlan.ToString(), reportPlan.PlanNumber);
+        }
+
+        /// <summary>
         /// Runs the full <see cref="SignalTimingPlansWorkflow"/> against the 7115 raw CSV file in reverse batch order and verifies the stored rows and PlanService timeline.
         /// </summary>
         [Fact]

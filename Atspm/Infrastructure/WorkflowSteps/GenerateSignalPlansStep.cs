@@ -18,6 +18,7 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks.Dataflow;
 using Utah.Udot.Atspm.Data.Models.EventLogModels;
+using Utah.Udot.Atspm.Infrastructure.Extensions;
 using Utah.Udot.NetStandardToolkit.Workflows;
 
 namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
@@ -27,6 +28,8 @@ namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
     /// </summary>
     public class GenerateSignalPlansStep(ExecutionDataflowBlockOptions dataflowBlockOptions = default) : TransformManyProcessStepBaseAsync<IEnumerable<IndianaEvent>, IEnumerable<SignalTimingPlan>>(dataflowBlockOptions)
     {
+        private static readonly TimeSpan TimestampPrecision = TimeSpan.FromTicks(10);
+
         /// <inheritdoc/>
         protected override async IAsyncEnumerable<IEnumerable<SignalTimingPlan>> Process(IEnumerable<IndianaEvent> input, [EnumeratorCancellation] CancellationToken cancelToken = default)
         {
@@ -36,18 +39,20 @@ namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
 
             foreach (var g in groups)
             {
-                var unique = g.Distinct().ToList();
-
-                if (unique.Count > 0)
-                {
-                    var chunk = unique.Select(s => new SignalTimingPlan
+                var chunk = g
+                    .Select(s => new SignalTimingPlan
                     {
                         LocationIdentifier = s.LocationIdentifier,
                         PlanNumber = s.EventParam,
-                        Start = s.Timestamp,
+                        Start = s.Timestamp.Truncate(TimestampPrecision),
                         End = DateTime.MinValue
-                    }).ToList();
+                    })
+                    .GroupBy(p => p.Start)
+                    .Select(ts => ts.Last())
+                    .ToList();
 
+                if (chunk.Count > 0)
+                {
                     yield return chunk;
                 }
             }

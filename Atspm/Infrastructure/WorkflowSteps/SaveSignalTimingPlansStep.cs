@@ -15,7 +15,6 @@
 // limitations under the License.
 #endregion
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using System.Collections.Concurrent;
@@ -62,29 +61,12 @@ namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
 
                     if (queryable != null)
                     {
-                        var existingInWindow = await queryable
-                            .AsNoTracking()
-                            .Where(w => w.LocationIdentifier == group.Key
-                                && w.Start >= minStart
-                                && w.Start < maxStart)
-                            .ToListAsync(cancelToken);
+                        var locationPlans = queryable.Where(w => w.LocationIdentifier == group.Key);
 
-                        var previousNeighbor = await queryable
-                            .AsNoTracking()
-                            .Where(w => w.LocationIdentifier == group.Key && w.Start < minStart)
-                            .OrderByDescending(w => w.Start)
-                            .FirstOrDefaultAsync(cancelToken);
-
-                        var nextNeighbor = await queryable
-                            .AsNoTracking()
-                            .Where(w => w.LocationIdentifier == group.Key && w.Start >= maxStart)
-                            .OrderBy(w => w.Start)
-                            .FirstOrDefaultAsync(cancelToken);
-
-                        existingAll = existingInWindow
-                            .Concat(previousNeighbor != null ? [previousNeighbor] : [])
-                            .Concat(nextNeighbor != null ? [nextNeighbor] : [])
-                            .DistinctBy(p => (p.LocationIdentifier, p.PlanNumber, p.Start))
+                        existingAll = locationPlans
+                            .Where(w => w.Start >= minStart && w.Start < maxStart)
+                            .Concat(locationPlans.Where(w => w.Start < minStart).OrderByDescending(w => w.Start).Take(1))
+                            .Concat(locationPlans.Where(w => w.Start >= maxStart).OrderBy(w => w.Start).Take(1))
                             .ToList();
                     }
 
