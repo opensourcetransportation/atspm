@@ -91,4 +91,28 @@ namespace Utah.Udot.Atspm.Infrastructure.Extensions
             return tcs.Task;
         }
     }
+
+    //HACK: move to udot-netstandard-toolkit (Utah.Udot.NetStandardToolkit.Extensions.DateTimeExtensions)
+    /// <summary>
+    /// Extension methods for <see cref="DateTime"/> precision handling.
+    /// </summary>
+    public static class DateTimeExtensions
+    {
+        /// <summary>
+        /// Truncates a <see cref="DateTime"/> value down to the specified <paramref name="resolution"/>,
+        /// preserving <see cref="DateTime.MinValue"/>, <see cref="DateTime.MaxValue"/>, and <see cref="DateTime.Kind"/>.
+        /// </summary>
+        /// <param name="dateTime">The timestamp to truncate.</param>
+        /// <param name="resolution">The precision interval to truncate to.</param>
+        /// <returns>The truncated <see cref="DateTime"/> value.</returns>
+        public static DateTime Truncate(this DateTime dateTime, TimeSpan resolution)
+        {
+            if (resolution <= TimeSpan.Zero || dateTime == DateTime.MinValue || dateTime == DateTime.MaxValue)
+            {
+                return dateTime;
+            }
+
+            return new DateTime(dateTime.Ticks - (dateTime.Ticks % resolution.Ticks), dateTime.Kind);
+        }
+    }
 }

@@ -1,4 +1,4 @@
-﻿#region license
+#region license
 // Copyright 2026 Utah Departement of Transportation
 // for Infrastructure - Utah.Udot.Atspm.Infrastructure.WorkflowSteps/GenerateSignalPlansStep.cs
 // 
@@ -18,35 +18,41 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks.Dataflow;
 using Utah.Udot.Atspm.Data.Models.EventLogModels;
+using Utah.Udot.Atspm.Infrastructure.Extensions;
 using Utah.Udot.NetStandardToolkit.Workflows;
 
 namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
 {
     /// <summary>
-    /// A workflow step that groups Indiana events by location and parameter to generate initial signal timing plans.
+    /// A workflow step that groups Indiana events by location to generate initial signal timing plans.
     /// </summary>
     public class GenerateSignalPlansStep(ExecutionDataflowBlockOptions dataflowBlockOptions = default) : TransformManyProcessStepBaseAsync<IEnumerable<IndianaEvent>, IEnumerable<SignalTimingPlan>>(dataflowBlockOptions)
     {
+        private static readonly TimeSpan TimestampPrecision = TimeSpan.FromTicks(10);
+
+        /// <inheritdoc/>
         protected override async IAsyncEnumerable<IEnumerable<SignalTimingPlan>> Process(IEnumerable<IndianaEvent> input, [EnumeratorCancellation] CancellationToken cancelToken = default)
         {
             var groups = input
                 .FromSpecification(new IndianaPlanDataSpecification())
-                .GroupBy(e => (e.LocationIdentifier, e.EventParam));
+                .GroupBy(e => e.LocationIdentifier);
 
             foreach (var g in groups)
             {
-                var unique = g.KeepFirstSequentialParam().ToList();
-
-                if (unique.Count > 0)
-                {
-                    var chunk = unique.Select(s => new SignalTimingPlan
+                var chunk = g
+                    .Select(s => new SignalTimingPlan
                     {
                         LocationIdentifier = s.LocationIdentifier,
                         PlanNumber = s.EventParam,
-                        Start = s.Timestamp,
+                        Start = s.Timestamp.Truncate(TimestampPrecision),
                         End = DateTime.MinValue
-                    }).ToList();
+                    })
+                    .GroupBy(p => p.Start)
+                    .Select(ts => ts.Last())
+                    .ToList();
 
+                if (chunk.Count > 0)
+                {
                     yield return chunk;
                 }
             }
