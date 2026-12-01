@@ -1,6 +1,6 @@
 #region license
 // Copyright 2026 Utah Departement of Transportation
-// for Infrastructure - Utah.Udot.Atspm.Infrastructure.WorkflowSteps/GenerateSignalPlansStep.cs
+// for Application - Utah.Udot.Atspm.Analysis.WorkflowSteps/GenerateSignalPlansStep.cs
 // 
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -18,10 +18,11 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks.Dataflow;
 using Utah.Udot.Atspm.Data.Models.EventLogModels;
-using Utah.Udot.Atspm.Infrastructure.Extensions;
+using Utah.Udot.Atspm.Specifications;
+using Utah.Udot.NetStandardToolkit.Extensions;
 using Utah.Udot.NetStandardToolkit.Workflows;
 
-namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
+namespace Utah.Udot.Atspm.Analysis.WorkflowSteps
 {
     /// <summary>
     /// A workflow step that groups Indiana events by location to generate initial signal timing plans.
@@ -44,7 +45,7 @@ namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
                     {
                         LocationIdentifier = s.LocationIdentifier,
                         PlanNumber = s.EventParam,
-                        Start = s.Timestamp.Truncate(TimestampPrecision),
+                        Start = TruncateTimestamp(s.Timestamp, TimestampPrecision),
                         End = DateTime.MinValue
                     })
                     .GroupBy(p => p.Start)
@@ -56,6 +57,16 @@ namespace Utah.Udot.Atspm.Infrastructure.WorkflowSteps
                     yield return chunk;
                 }
             }
+        }
+
+        private static DateTime TruncateTimestamp(DateTime dateTime, TimeSpan resolution)
+        {
+            if (resolution <= TimeSpan.Zero || dateTime == DateTime.MinValue || dateTime == DateTime.MaxValue)
+            {
+                return dateTime;
+            }
+
+            return new DateTime(dateTime.Ticks - (dateTime.Ticks % resolution.Ticks), dateTime.Kind);
         }
     }
 }

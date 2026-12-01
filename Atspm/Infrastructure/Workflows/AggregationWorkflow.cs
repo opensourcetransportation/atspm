@@ -88,15 +88,20 @@ namespace Utah.Udot.ATSPM.Infrastructure.Workflows
         public AggregateApproachSplitFailWorkflow AggregateApproachSplitFailWorkflow { get; private set; }
 
         /// <inheritdoc/>
+        public AggregateSignalTimingPlansWorkflow AggregateSignalTimingPlansWorkflow { get; private set; }
+
+        /// <inheritdoc/>
         public ArchiveAggregationsProcess ArchiveAggregationsProcess { get; private set; }
 
         /// <inheritdoc/>
         public SaveArchivedAggregationsProcess SaveArchivedAggregationsProcess { get; private set; }
 
         /// <inheritdoc/>
+        public SaveSignalTimingPlansStep SaveSignalTimingPlansStep { get; private set; }
+
+        /// <inheritdoc/>
         public override async Task Initialize()
         {
-            //Steps = new();
             Input = new(null, blockOptions);
             Output = new(blockOptions);
 
@@ -111,13 +116,16 @@ namespace Utah.Udot.ATSPM.Infrastructure.Workflows
                 AggregatePriorityWorkflow.WhenInitialized(),
                 AggregatePhaseTerminationsWorkflow.WhenInitialized(),
                 AggregateSignalEventCountWorkflow.WhenInitialized(),
-                AggregateApproachSplitFailWorkflow.WhenInitialized()
+                AggregateApproachSplitFailWorkflow.WhenInitialized(),
+                AggregateSignalTimingPlansWorkflow.WhenInitialized()
             );
 
 
             Steps.Add(Input);
             AddStepsToTracker();
             LinkSteps();
+
+            _ = TrackWorkflowCompletionAsync();
         }
 
         /// <inheritdoc/>
@@ -135,9 +143,11 @@ namespace Utah.Udot.ATSPM.Infrastructure.Workflows
             Steps.Add(AggregatePhaseTerminationsWorkflow.Output);
             Steps.Add(AggregateSignalEventCountWorkflow.Output);
             Steps.Add(AggregateApproachSplitFailWorkflow.Output);
+            Steps.Add(AggregateSignalTimingPlansWorkflow.Output);
 
             Steps.Add(ArchiveAggregationsProcess);
             Steps.Add(SaveArchivedAggregationsProcess);
+            Steps.Add(SaveSignalTimingPlansStep);
         }
 
         /// <inheritdoc/>
@@ -162,9 +172,11 @@ namespace Utah.Udot.ATSPM.Infrastructure.Workflows
             AggregatePhaseTerminationsWorkflow = new(aggregationOptions);
             AggregateSignalEventCountWorkflow = new(aggregationOptions);
             AggregateApproachSplitFailWorkflow = new(aggregationOptions);
+            AggregateSignalTimingPlansWorkflow = new(aggregationOptions);
 
             ArchiveAggregationsProcess = new ArchiveAggregationsProcess(new ExecutionDataflowBlockOptions() { MaxDegreeOfParallelism = _parallelProcesses, CancellationToken = _cancellationToken });
             SaveArchivedAggregationsProcess = new(_services, new ExecutionDataflowBlockOptions() { MaxDegreeOfParallelism = _parallelProcesses, CancellationToken = _cancellationToken });
+            SaveSignalTimingPlansStep = new(_services, new ExecutionDataflowBlockOptions() { EnsureOrdered = false, MaxDegreeOfParallelism = _parallelProcesses, CancellationToken = _cancellationToken });
         }
 
         /// <inheritdoc/>
@@ -182,6 +194,7 @@ namespace Utah.Udot.ATSPM.Infrastructure.Workflows
             BroadcastEvents.LinkTo(AggregatePhaseTerminationsWorkflow.Input, new DataflowLinkOptions() { PropagateCompletion = true });
             BroadcastEvents.LinkTo(AggregateSignalEventCountWorkflow.Input, new DataflowLinkOptions() { PropagateCompletion = true });
             BroadcastEvents.LinkTo(AggregateApproachSplitFailWorkflow.Input, new DataflowLinkOptions() { PropagateCompletion = true });
+            BroadcastEvents.LinkTo(AggregateSignalTimingPlansWorkflow.Input, new DataflowLinkOptions() { PropagateCompletion = true });
 
             AggregateDetectorEventCountWorkflow.Output.LinkTo(ArchiveAggregationsProcess, new DataflowLinkOptions { PropagateCompletion = false });
             AggregatePedestrianPhasesWorkflow.Output.LinkTo(ArchiveAggregationsProcess, new DataflowLinkOptions { PropagateCompletion = false });
@@ -192,6 +205,9 @@ namespace Utah.Udot.ATSPM.Infrastructure.Workflows
             AggregatePhaseTerminationsWorkflow.Output.LinkTo(ArchiveAggregationsProcess, new DataflowLinkOptions { PropagateCompletion = false });
             AggregateSignalEventCountWorkflow.Output.LinkTo(ArchiveAggregationsProcess, new DataflowLinkOptions { PropagateCompletion = false });
             AggregateApproachSplitFailWorkflow.Output.LinkTo(ArchiveAggregationsProcess, new DataflowLinkOptions { PropagateCompletion = false });
+
+            AggregateSignalTimingPlansWorkflow.Output.LinkTo(SaveSignalTimingPlansStep, new DataflowLinkOptions() { PropagateCompletion = true });
+            SaveSignalTimingPlansStep.LinkTo(DataflowBlock.NullTarget<SignalTimingPlan>());
 
             Task.WhenAll(
                 AggregateDetectorEventCountWorkflow.Output.Completion,
@@ -209,7 +225,24 @@ namespace Utah.Udot.ATSPM.Infrastructure.Workflows
                 }, _cancellationToken);
 
             ArchiveAggregationsProcess.LinkTo(SaveArchivedAggregationsProcess, new DataflowLinkOptions() { PropagateCompletion = true });
-            SaveArchivedAggregationsProcess.LinkTo(Output, new DataflowLinkOptions() { PropagateCompletion = true });
+            SaveArchivedAggregationsProcess.LinkTo(Output, new DataflowLinkOptions() { PropagateCompletion = false });
+        }
+
+        private async Task TrackWorkflowCompletionAsync()
+        {
+            try
+            {
+                await Task.WhenAll(
+                    SaveArchivedAggregationsProcess.Completion,
+                    SaveSignalTimingPlansStep.Completion
+                );
+
+                Output.Complete();
+            }
+            catch (Exception ex)
+            {
+                ((IDataflowBlock)Output).Fault(ex);
+            }
         }
     }
 }
