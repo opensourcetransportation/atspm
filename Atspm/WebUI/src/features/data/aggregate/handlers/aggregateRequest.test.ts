@@ -118,7 +118,7 @@ describe('filters', () => {
   it('sends every movement, with unchecked ones excluded', () => {
     // Only Left is checked.
     const filters = createFilterMovements([0])
-    expect(filters).toHaveLength(7)
+    expect(filters).toHaveLength(8)
     expect(
       filters
         .filter((filter) => filter.include)

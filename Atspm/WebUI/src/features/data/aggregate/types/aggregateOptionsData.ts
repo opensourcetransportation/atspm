@@ -382,6 +382,7 @@ export const movementFilterOptions = [
   { id: 4, label: 'Thru-Right' },
   { id: 2, label: 'Right' },
   { id: 7, label: 'Left-Thru-Right' },
+  { id: 8, label: 'Crosswalk' },
   { id: 0, label: 'None' },
 ]
 

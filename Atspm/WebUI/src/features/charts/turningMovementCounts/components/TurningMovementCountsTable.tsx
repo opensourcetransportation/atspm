@@ -14,7 +14,7 @@ import { format, isSameDay } from 'date-fns'
 import { useMemo, useState } from 'react'
 
 import { laneTypeOptions } from '@/features/locations/components/editDetector/LaneTypeCell'
-import { movementTypeOptions } from '@/features/locations/components/editDetector/MovementTypeCell'
+import { movementTypeDisplay } from '@/features/locations/components/editDetector/movementTypes'
 import {
   getAvailableTurningMovementDirections,
   normalizeTurningMovementDirection,
@@ -135,12 +135,6 @@ export default function TurningMovementCountsTable({
     return map
   }, [])
 
-  const movOptById = useMemo(() => {
-    const map = new Map<string, (typeof movementTypeOptions)[number]>()
-    movementTypeOptions.forEach((option) => map.set(option.id, option))
-    return map
-  }, [])
-
   const [activeLaneType, setActiveLaneType] = useState<string>('Vehicle')
   const [selectedMovementTypes, setSelectedMovementTypes] = useState<string[]>(
     []
@@ -219,14 +213,14 @@ export default function TurningMovementCountsTable({
     () =>
       availableMovementTypes.map((movement) => {
         const movementId = normalizeMovementId(movement)
-        const movementOption = movOptById.get(movementId)
+        const movementOption = movementTypeDisplay.get(movementId)
 
         return {
           value: movement,
-          label: movementOption?.description ?? movement,
+          label: movementOption?.label ?? movement,
         }
       }),
-    [availableMovementTypes, movOptById]
+    [availableMovementTypes]
   )
 
   const toggleSelection = (value: string, selected: string[]) =>
@@ -382,7 +376,7 @@ export default function TurningMovementCountsTable({
         for (const movementGroup of movementGroups) {
           const showMovementIcon = movementMode !== 'combine'
           const movementId = normalizeMovementId(movementGroup.label)
-          const movementOption = movOptById.get(movementId)
+          const movementOption = movementTypeDisplay.get(movementId)
 
           headerRow2.push({
             colSpan: 1,
@@ -486,7 +480,6 @@ export default function TurningMovementCountsTable({
       effectiveSelectedMovementTypes,
       directionMode,
       movementMode,
-      movOptById,
       movementsByDir,
       resolvedActiveLaneType,
     ])

@@ -5,10 +5,10 @@ import { MultiSelectCell } from '@/features/locations/components/Cell/MultiSelec
 import SelectCell from '@/features/locations/components/Cell/SelectCell'
 import { TextCell } from '@/features/locations/components/Cell/TextCell'
 import { hasUniqueDetectorChannels } from '@/features/locations/components/editApproach/utils/checkDetectors'
+import { useMovementTypeOptions } from '@/features/locations/components/editDetector/movementTypes'
 import {
   hardwareTypeOptions,
   laneTypeOptions,
-  movementTypeOptions,
 } from '@/features/locations/components/editDetector/selectOptions'
 import {
   ConfigApproach,
@@ -75,6 +75,7 @@ const EditDetectors = ({
       channelMap: s.channelMap,
     }))
 
+  const movementTypeOptions = useMovementTypeOptions()
   const { data: dtData } = useGetDetectionType()
   const { data: ltData } = useGetLocationType()
   const detectionTypes = useMemo(

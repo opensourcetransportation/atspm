@@ -73,6 +73,7 @@ describe('aggregate axis choices', () => {
       'Thru-Right': 4,
       'Thru-Left': 5,
       'Left-Thru-Right': 7,
+      Crosswalk: 8,
     })
   })
 
