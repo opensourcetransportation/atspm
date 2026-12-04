@@ -205,6 +205,8 @@ function DetectorsInfo({ location }: DetectorsInfoProps) {
       editable: false,
       flex: 1,
       minWidth: 150,
+      valueFormatter: (value: string | null) =>
+        value ? getMovementTypeDisplay(value).label : '',
       renderCell: (params) => {
         if (!params.value) return null
         const mt = getMovementTypeDisplay(params.value)

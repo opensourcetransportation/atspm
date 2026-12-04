@@ -281,7 +281,7 @@ export default function TurningMovementCountsTable({
           })
         })
 
-        return ordered
+        return ordered.sort(compareMovementTypeLabels)
       }
 
       const directionGroups =
