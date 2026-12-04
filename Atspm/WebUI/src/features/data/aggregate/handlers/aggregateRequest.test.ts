@@ -4,6 +4,8 @@ import {
   createFilterDirections,
   createFilterMovements,
   createTimeOptions,
+  getCheckedMovementPositions,
+  getExcludedMovementNumbers,
   getTimeValidationMessage,
 } from './aggregateRequest'
 
@@ -115,14 +117,33 @@ describe('filters', () => {
     ).toEqual([3, 8])
   })
 
-  it('sends every movement, with unchecked ones excluded', () => {
-    // Only Left is checked.
-    const filters = createFilterMovements([0])
-    expect(filters).toHaveLength(8)
-    expect(
-      filters
-        .filter((filter) => filter.include)
-        .map((filter) => filter.movementTypeId)
-    ).toEqual([3])
+  it('sends every movement type from the server, with unchecked ones excluded', () => {
+    const movementTypes = [
+      { number: 0, label: 'Unknown' },
+      { number: 3, label: 'Left' },
+      { number: 8, label: 'Crosswalk' },
+    ]
+    expect(createFilterMovements(movementTypes, [0, 8])).toEqual([
+      { movementTypeId: 0, description: 'Unknown', include: false },
+      { movementTypeId: 3, description: 'Left', include: true },
+      { movementTypeId: 8, description: 'Crosswalk', include: false },
+    ])
+  })
+
+  it('keeps unchecked movement types by number, so types that load later start checked', () => {
+    const before = [
+      { number: 3, label: 'Left' },
+      { number: 1, label: 'Thru' },
+    ]
+    // Thru is unchecked.
+    const excluded = getExcludedMovementNumbers(before, [0])
+    expect(excluded).toEqual([1])
+
+    const after = [
+      { number: 0, label: 'Unknown' },
+      { number: 3, label: 'Left' },
+      { number: 1, label: 'Thru' },
+    ]
+    expect(getCheckedMovementPositions(after, excluded)).toEqual([0, 1])
   })
 })

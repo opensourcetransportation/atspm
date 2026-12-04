@@ -9,7 +9,6 @@ import {
   BinSize,
   TimePeriodOption,
   directionFilterOptions,
-  movementFilterOptions,
 } from '../types/aggregateOptionsData'
 
 export interface AggregateTimeInputs {
@@ -115,11 +114,32 @@ export const createFilterDirections = (
     include: selectedPositions.includes(index),
   }))
 
+// Movement types come from the server, so the unchecked ones are tracked by
+// number: a type that loads later starts checked.
+type FilterMovementType = { number: number; label: string }
+
+export const getCheckedMovementPositions = (
+  movementTypes: FilterMovementType[],
+  excludedNumbers: number[]
+) =>
+  movementTypes.flatMap((movementType, index) =>
+    excludedNumbers.includes(movementType.number) ? [] : [index]
+  )
+
+export const getExcludedMovementNumbers = (
+  movementTypes: FilterMovementType[],
+  checkedPositions: number[]
+) =>
+  movementTypes
+    .filter((_, index) => !checkedPositions.includes(index))
+    .map((movementType) => movementType.number)
+
 export const createFilterMovements = (
-  selectedPositions: number[]
+  movementTypes: FilterMovementType[],
+  excludedNumbers: number[]
 ): AggregateFilterMovement[] =>
-  movementFilterOptions.map((movement, index) => ({
-    movementTypeId: movement.id,
-    description: movement.label,
-    include: selectedPositions.includes(index),
+  movementTypes.map((movementType) => ({
+    movementTypeId: movementType.number,
+    description: movementType.label,
+    include: !excludedNumbers.includes(movementType.number),
   }))

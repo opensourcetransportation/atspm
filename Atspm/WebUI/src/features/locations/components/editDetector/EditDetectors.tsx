@@ -9,12 +9,12 @@ import {
   hardwareTypeOptions,
   laneTypeOptions,
 } from '@/features/locations/components/editDetector/selectOptions'
-import { useMovementTypeOptions } from '@/features/locations/components/editDetector/useMovementTypeOptions'
 import {
   ConfigApproach,
   useLocationStore,
 } from '@/features/locations/components/editLocation/locationStore'
 import { DetectionType } from '@/features/locations/types'
+import { useMovementTypeOptions } from '@/features/locations/utils/useMovementTypeOptions'
 import {
   alpha,
   Avatar,

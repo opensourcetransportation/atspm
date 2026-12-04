@@ -8,7 +8,8 @@ import { useMemo } from 'react'
 const displayOrder = [...movementTypeDisplay.keys()]
 
 // The server's movement types in the label list's order; types the list
-// doesn't know go last, by number.
+// doesn't know go last, by number. value is the type's name, number what
+// detectors store.
 export function useMovementTypeOptions() {
   const { data } = useConfigEnums(ConfigEnum.MovementTypes)
 
@@ -21,6 +22,7 @@ export function useMovementTypeOptions() {
       .sort((a, b) => rank(a.name) - rank(b.name) || a.value - b.value)
       .map((member) => ({
         value: member.name,
+        number: member.value,
         ...getMovementTypeDisplay(member.name),
       }))
   }, [data])

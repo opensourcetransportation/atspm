@@ -7,7 +7,6 @@ import {
   getValidAxes,
   getXAxisOptions,
   getYAxisOptions,
-  movementFilterOptions,
   xAxisOptions,
 } from './aggregateOptionsData'
 
@@ -52,7 +51,7 @@ describe('aggregate axis choices', () => {
     }
   })
 
-  it("numbers the filter checkboxes with the server's direction and movement numbers", () => {
+  it("numbers the direction checkboxes with the server's direction numbers", () => {
     const byLabel = (options: { id: number; label: string }[]) =>
       Object.fromEntries(options.map((option) => [option.label, option.id]))
     expect(byLabel(directionFilterOptions)).toEqual({
@@ -64,16 +63,6 @@ describe('aggregate axis choices', () => {
       Northwest: 6,
       Southeast: 7,
       Southwest: 8,
-    })
-    expect(byLabel(movementFilterOptions)).toEqual({
-      None: 0,
-      Thru: 1,
-      Right: 2,
-      Left: 3,
-      'Thru-Right': 4,
-      'Thru-Left': 5,
-      'Left-Thru-Right': 7,
-      Crosswalk: 8,
     })
   })
 

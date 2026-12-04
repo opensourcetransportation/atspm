@@ -20,13 +20,17 @@ describe('useMovementTypeOptions', () => {
     const { result } = renderHook(() => useMovementTypeOptions())
 
     expect(
-      result.current.map((option) => [option.value, option.label])
+      result.current.map((option) => [
+        option.value,
+        option.number,
+        option.label,
+      ])
     ).toEqual([
-      ['NA', 'Unknown'],
-      ['L', 'Left'],
-      ['T', 'Thru'],
-      ['XWALK', 'Crosswalk'],
-      ['NEW', 'NEW'],
+      ['NA', 0, 'Unknown'],
+      ['L', 3, 'Left'],
+      ['T', 1, 'Thru'],
+      ['XWALK', 8, 'Crosswalk'],
+      ['NEW', 9, 'NEW'],
     ])
     expect(result.current[4].icon.type).toBe(HelpOutlineOutlinedIcon)
   })
