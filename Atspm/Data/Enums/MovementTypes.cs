@@ -65,10 +65,10 @@ namespace Utah.Udot.Atspm.Data.Enums
         /// </summary>
         [Display(Name = "Northwest", Order = 6)]
         NW = 6,
-        [Display(Name = "left-thru-right", Order = 7)]
+        [Display(Name = "Left-Thru-Right", Order = 7)]
         LTR = 7,
 
-        [Display(Name = "Cross-Walk", Order = 8)]
+        [Display(Name = "Crosswalk", Order = 8)]
         XWALK = 8,
     }
 }

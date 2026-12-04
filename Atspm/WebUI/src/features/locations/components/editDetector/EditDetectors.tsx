@@ -5,7 +5,6 @@ import { MultiSelectCell } from '@/features/locations/components/Cell/MultiSelec
 import SelectCell from '@/features/locations/components/Cell/SelectCell'
 import { TextCell } from '@/features/locations/components/Cell/TextCell'
 import { hasUniqueDetectorChannels } from '@/features/locations/components/editApproach/utils/checkDetectors'
-import { useMovementTypeOptions } from '@/features/locations/components/editDetector/movementTypes'
 import {
   hardwareTypeOptions,
   laneTypeOptions,
@@ -15,6 +14,7 @@ import {
   useLocationStore,
 } from '@/features/locations/components/editLocation/locationStore'
 import { DetectionType } from '@/features/locations/types'
+import { useMovementTypeOptions } from '@/features/locations/utils/movementTypes'
 import {
   alpha,
   Avatar,

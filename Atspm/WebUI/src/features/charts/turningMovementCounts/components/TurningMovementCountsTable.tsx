@@ -14,11 +14,14 @@ import { format, isSameDay } from 'date-fns'
 import { useMemo, useState } from 'react'
 
 import { laneTypeOptions } from '@/features/locations/components/editDetector/LaneTypeCell'
-import { movementTypeDisplay } from '@/features/locations/components/editDetector/movementTypes'
 import {
   getAvailableTurningMovementDirections,
   normalizeTurningMovementDirection,
 } from '../directions'
+import {
+  compareMovementTypeLabels,
+  getMovementTypeIconByLabel,
+} from '../movementTypes'
 import TurningMovementCountsFilters, {
   type FilterOption,
 } from './TurningMovementCountsFilters'
@@ -87,35 +90,6 @@ function normalizeLaneTypeId(raw: string) {
   return raw
 }
 
-function normalizeMovementId(raw: string) {
-  const x = raw.trim().toLowerCase()
-  if (x === 'left' || x === 'l') return 'L'
-  if (x === 'thru-left' || x === 'tl') return 'TL'
-  if (x === 'thru' || x === 't') return 'T'
-  if (x === 'thru + thru-right') return 'Thru + Thru-Right'
-  if (x === 'thru-right' || x === 'tr') return 'TR'
-  if (x === 'right' || x === 'r') return 'R'
-  if (x === 'na' || x === 'unknown') return 'NA'
-  return raw
-}
-
-const movementTypeOrder = ['L', 'TL', 'T', 'Thru + Thru-Right', 'TR', 'R']
-
-function sortMovementTypes(movements: string[]) {
-  return [...movements].sort((a, b) => {
-    const indexA = movementTypeOrder.indexOf(normalizeMovementId(a))
-    const indexB = movementTypeOrder.indexOf(normalizeMovementId(b))
-
-    if (indexA !== indexB) {
-      if (indexA === -1) return 1
-      if (indexB === -1) return -1
-      return indexA - indexB
-    }
-
-    return a.localeCompare(b)
-  })
-}
-
 function syncSelectedValues(selected: string[], available: string[]) {
   const availableSet = new Set(available)
   const nextSelected = selected.filter((value) => availableSet.has(value))
@@ -163,7 +137,7 @@ export default function TurningMovementCountsTable({
   const availableMovementTypes = useMemo(() => {
     const set = new Set<string>()
     activeLaneRows.forEach((row) => set.add(row.movementType))
-    return sortMovementTypes(Array.from(set))
+    return Array.from(set).sort(compareMovementTypeLabels)
   }, [activeLaneRows])
 
   const availableDirections = useMemo(
@@ -211,15 +185,10 @@ export default function TurningMovementCountsTable({
 
   const movementFilterOptions = useMemo<FilterOption[]>(
     () =>
-      availableMovementTypes.map((movement) => {
-        const movementId = normalizeMovementId(movement)
-        const movementOption = movementTypeDisplay.get(movementId)
-
-        return {
-          value: movement,
-          label: movementOption?.label ?? movement,
-        }
-      }),
+      availableMovementTypes.map((movement) => ({
+        value: movement,
+        label: movement,
+      })),
     [availableMovementTypes]
   )
 
@@ -251,7 +220,10 @@ export default function TurningMovementCountsTable({
         )
         .map((row) => row.movementType)
 
-      map.set(direction, sortMovementTypes(Array.from(new Set(movements))))
+      map.set(
+        direction,
+        Array.from(new Set(movements)).sort(compareMovementTypeLabels)
+      )
     })
 
     return map
@@ -374,10 +346,6 @@ export default function TurningMovementCountsTable({
         })
 
         for (const movementGroup of movementGroups) {
-          const showMovementIcon = movementMode !== 'combine'
-          const movementId = normalizeMovementId(movementGroup.label)
-          const movementOption = movementTypeDisplay.get(movementId)
-
           headerRow2.push({
             colSpan: 1,
             csvLabel: movementGroup.label,
@@ -390,7 +358,7 @@ export default function TurningMovementCountsTable({
                   justifyContent: 'center',
                 }}
               >
-                {showMovementIcon ? (movementOption?.icon ?? null) : null}
+                {getMovementTypeIconByLabel(movementGroup.label)}
                 <span>{movementGroup.label}</span>
               </Box>
             ),
