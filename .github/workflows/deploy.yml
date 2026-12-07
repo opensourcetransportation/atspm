@@ -87,7 +87,7 @@ jobs:
               --image ${{ vars.GCP_ARTIFACT_REPO }}/$image:latest \
               --service-account ${{vars.RUN_SA}} \
               --vpc-connector ${{ vars.VPC_CONNECTOR }} \
-              --memory=6Gi \
+              --memory=8Gi \
               --cpu=2 \
               --max-retries 0 \
               --parallelism 0 
@@ -97,7 +97,7 @@ jobs:
               --image ${{ vars.GCP_ARTIFACT_REPO }}/$image:latest \
               --service-account ${{vars.RUN_SA}} \
               --vpc-connector ${{ vars.VPC_CONNECTOR }} \
-              --memory=6Gi \
+              --memory=8Gi \
               --cpu=2 \
               --max-retries 0 \
               --parallelism 0 
