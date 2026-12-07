@@ -102,4 +102,40 @@ describe('TurningMovementCountsTable', () => {
       label: 'Thru + Thru-Right',
     })
   })
+
+  it('orders Left-Thru-Right, Crosswalk and Unknown after Right', () => {
+    const row = (movementType: string) => ({
+      direction: 'Northbound',
+      movementType,
+      laneType: 'Vehicle',
+      volumes: [{ timestamp: '2026-04-01T08:00:00', value: 1 }],
+    })
+    render(
+      <TurningMovementCountsTable
+        chartData={{
+          data: {
+            labels: {
+              columnGroups: [{ title: null, columns: ['Hour'] }],
+              flatColumns: ['Hour'],
+            },
+            peakHour: null,
+            table: ['Unknown', 'Crosswalk', 'Right', 'Left-Thru-Right'].map(
+              row
+            ),
+          },
+        }}
+      />
+    )
+
+    const filterProps = filtersMock.mock.calls[0][0] as {
+      movementOptions: { value: string }[]
+    }
+
+    expect(filterProps.movementOptions.map((option) => option.value)).toEqual([
+      'Right',
+      'Left-Thru-Right',
+      'Crosswalk',
+      'Unknown',
+    ])
+  })
 })

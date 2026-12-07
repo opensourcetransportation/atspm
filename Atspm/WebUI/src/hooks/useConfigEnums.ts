@@ -16,6 +16,7 @@
 // #endregion
 import { useGetRequest } from '@/hooks/useGetRequest'
 import { configAxios } from '@/lib/axios'
+import { useCallback } from 'react'
 
 export enum ConfigEnum {
   LocationVersionActions = 'LocationVersionActions',
@@ -64,12 +65,15 @@ const parseEnumsFromXml = (
 }
 
 export function useConfigEnums(enumName: ConfigEnum) {
+  // A stable select lets the query reuse its parse until the document changes.
+  const select = useCallback(
+    (xmlData: string) => parseEnumsFromXml(xmlData, enumName),
+    [enumName]
+  )
   const { data, ...rest } = useGetRequest<EnumType>({
     route: '/$metadata',
     configAxios,
-    config: {
-      select: (xmlData: string) => parseEnumsFromXml(xmlData, enumName),
-    },
+    config: { select },
   })
 
   const findEnumByNameOrAbbreviation = (

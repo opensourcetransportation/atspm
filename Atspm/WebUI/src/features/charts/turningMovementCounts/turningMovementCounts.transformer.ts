@@ -49,6 +49,7 @@ import {
   getAvailableTurningMovementDirections,
   normalizeTurningMovementDirection,
 } from './directions'
+import { compareMovementTypeLabels } from './movementTypes'
 import {
   RawTurningMovementCountsData,
   RawTurningMovementCountsResponse,
@@ -66,7 +67,7 @@ export default function transformTurningMovementCountsData(
       )
       if (directionDiff !== 0) return directionDiff
 
-      return compareMovementTypes(a.movementType, b.movementType)
+      return compareMovementTypeLabels(a.movementType, b.movementType)
     })
     .map((data) => ({
       chart: transformData(data),
@@ -86,20 +87,7 @@ export default function transformTurningMovementCountsData(
   const directions = getAvailableTurningMovementDirections(
     vehicleTable.map((row) => row.direction)
   )
-  const preferred = [
-    'Left',
-    'Thru-Left',
-    'Thru',
-    'Thru + Thru-Right',
-    'Thru-Right',
-    'Right',
-  ]
-
-  const movementTypes = buildMovementTypeMap(
-    vehicleTable,
-    preferred,
-    directions
-  )
+  const movementTypes = buildMovementTypeMap(vehicleTable, directions)
   const labels = buildLabels(directions, movementTypes, includeDates)
 
   const peakRow = buildPeakHourRow(
@@ -301,30 +289,8 @@ function formatTime(timestamp: string | Date, includeDates = false) {
   )
 }
 
-function compareMovementTypes(a: string, b: string) {
-  const movementOrder = [
-    'Left',
-    'Thru-Left',
-    'Thru',
-    'Thru + Thru-Right',
-    'Thru-Right',
-    'Right',
-  ]
-  const orderA = movementOrder.indexOf(a)
-  const orderB = movementOrder.indexOf(b)
-
-  if (orderA !== orderB) {
-    if (orderA === -1) return 1
-    if (orderB === -1) return -1
-    return orderA - orderB
-  }
-
-  return a.localeCompare(b)
-}
-
 function buildMovementTypeMap(
   table: RawTurningMovementCountsResponse['data']['table'],
-  preferredOrder: string[],
   directions: string[]
 ) {
   const map: Record<string, string[]> = {}
@@ -334,13 +300,7 @@ function buildMovementTypeMap(
         .filter((d) => normalizeTurningMovementDirection(d.direction) === dir)
         .map((d) => d.movementType)
     )
-    const arr = Array.from(set).sort((a, b) => {
-      const ia = preferredOrder.indexOf(a)
-      const ib = preferredOrder.indexOf(b)
-      if (ia === -1 || ib === -1) return a.localeCompare(b)
-      return ia - ib
-    })
-    map[dir] = arr
+    map[dir] = Array.from(set).sort(compareMovementTypeLabels)
   })
   return map
 }

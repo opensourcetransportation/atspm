@@ -130,6 +130,54 @@ describe('transformTurningMovementCountsData', () => {
     )
   })
 
+  it('orders Left-Thru-Right, Crosswalk and Unknown after Right in charts and the peak hour row', () => {
+    const movements = ['Unknown', 'Crosswalk', 'Right', 'Left-Thru-Right']
+    const peakVolumes: Record<string, number> = {
+      Right: 1,
+      'Left-Thru-Right': 2,
+      Crosswalk: 3,
+      Unknown: 4,
+    }
+    const response: RawTurningMovementCountsResponse = {
+      type: ChartType.TurningMovementCounts,
+      data: {
+        charts: movements.map((movement) => buildChart(movement)),
+        table: movements.map((movement) => ({
+          direction: 'Northbound',
+          movementType: movement,
+          laneType: 'Vehicle',
+          volumes: [],
+          peakHourVolume: { value: peakVolumes[movement] },
+        })),
+        peakHourFactor: 1,
+        peakHour: { key: '2026-04-01T08:00:00', value: 10 },
+      },
+    }
+
+    const result = transformTurningMovementCountsData(
+      response
+    ) as TransformedTurningMovementCountsResponse
+
+    expect(
+      result.data.charts.map(
+        (chart) =>
+          (chart.chart as ChartWithDisplayProps).displayProps.description
+      )
+    ).toEqual([
+      'NorthboundRight',
+      'NorthboundLeft-Thru-Right',
+      'NorthboundCrosswalk',
+      'NorthboundUnknown',
+    ])
+    expect(result.data.labels.columnGroups[1]).toEqual({
+      title: 'Northbound',
+      columns: ['Right', 'Left-Thru-Right', 'Crosswalk', 'Unknown', 'Total'],
+    })
+    expect(result.data.peakHour?.peakHourData).toEqual([
+      ['08:00 - 09:00', 1, 2, 3, 4, 10, 10],
+    ])
+  })
+
   it('formats nullable chart summary values as N/A', () => {
     const response: RawTurningMovementCountsResponse = {
       type: ChartType.TurningMovementCounts,
