@@ -4,8 +4,6 @@ import DirectionsCarFilledOutlinedIcon from '@mui/icons-material/DirectionsCarFi
 import DirectionsWalkOutlinedIcon from '@mui/icons-material/DirectionsWalkOutlined'
 import EastOutlinedIcon from '@mui/icons-material/EastOutlined'
 import ExitToAppOutlinedIcon from '@mui/icons-material/ExitToAppOutlined'
-import ForkLeftOutlinedIcon from '@mui/icons-material/ForkLeftOutlined'
-import ForkRightOutlinedIcon from '@mui/icons-material/ForkRightOutlined'
 import QuestionMarkIcon from '@mui/icons-material/HelpOutline'
 import NorthEastOutlinedIcon from '@mui/icons-material/NorthEastOutlined'
 import NorthOutlinedIcon from '@mui/icons-material/NorthOutlined'
@@ -15,20 +13,8 @@ import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined'
 import SouthEastOutlinedIcon from '@mui/icons-material/SouthEastOutlined'
 import SouthOutlinedIcon from '@mui/icons-material/SouthOutlined'
 import SouthWestOutlinedIcon from '@mui/icons-material/SouthWestOutlined'
-import StraightOutlinedIcon from '@mui/icons-material/StraightOutlined'
 import TrainOutlinedIcon from '@mui/icons-material/TrainOutlined'
-import TurnLeftOutlinedIcon from '@mui/icons-material/TurnLeftOutlined'
-import TurnRightOutlinedIcon from '@mui/icons-material/TurnRightOutlined'
 import WestOutlinedIcon from '@mui/icons-material/WestOutlined'
-
-export const movementType = [
-  { id: 'NA', description: 'Unknown', icon: <NotInterestedOutlinedIcon /> },
-  { id: 'L', description: 'Left', icon: <TurnLeftOutlinedIcon /> },
-  { id: 'TL', description: 'Thru-Left', icon: <ForkLeftOutlinedIcon /> },
-  { id: 'T', description: 'Thru', icon: <StraightOutlinedIcon /> },
-  { id: 'TR', description: 'Thru-Right', icon: <ForkRightOutlinedIcon /> },
-  { id: 'R', description: 'Right', icon: <TurnRightOutlinedIcon /> },
-]
 
 export const hardwareTypes = [
   { id: 'NA', description: 'Unknown' },
@@ -152,12 +138,6 @@ export const directionTypes = {
 export const hardwareTypeOptions = hardwareTypes.map((ht) => ({
   value: ht.id,
   label: ht.description,
-}))
-
-export const movementTypeOptions = movementType.map((mt) => ({
-  value: mt.id,
-  label: mt.description,
-  icon: mt.icon,
 }))
 
 export const laneTypeOptions = laneTypes.map((lt) => ({

@@ -9,6 +9,7 @@ import {
 import { getChartErrorMessage } from '@/features/charts/components/chartsContainer/getChartErrorMessage'
 import { useGetLocation } from '@/features/locations/api'
 import { LocationExpanded } from '@/features/locations/types'
+import { useMovementTypeOptions } from '@/features/locations/utils/useMovementTypeOptions'
 import { useGetRouteWithExpandedLocations } from '@/features/routes/api/getRouteWithExpandedLocations'
 import { DateTimeProps, TimeOnlyProps } from '@/types/TimeProps'
 import { dateToTimestamp } from '@/utils/dateTime'
@@ -27,13 +28,14 @@ import {
   getValidAxes,
   getXAxisOptions,
   getYAxisOptions,
-  movementFilterOptions,
   xAxisOptions,
 } from '../types/aggregateOptionsData'
 import {
   createFilterDirections,
   createFilterMovements,
   createTimeOptions,
+  getCheckedMovementPositions,
+  getExcludedMovementNumbers,
   getTimeValidationMessage,
   usesWholeDays,
 } from './aggregateRequest'
@@ -69,6 +71,8 @@ export interface AggregateOptionsHandler
   result: AggregateResult | null
   selectedDays: number[]
   selectedDirections: number[]
+  movementTypes: { number: number; label: string }[]
+  // Checkbox positions in movementTypes.
   selectedMovements: number[]
   metricType: string
   binSize: number
@@ -112,8 +116,11 @@ export const useAggregateOptionsHandler = (): AggregateOptionsHandler => {
   const [selectedDirections, setSelectedDirections] = useState<number[]>(
     directionFilterOptions.map((_, index) => index)
   )
-  const [selectedMovements, setSelectedMovements] = useState<number[]>(
-    movementFilterOptions.map((_, index) => index)
+  const movementTypes = useMovementTypeOptions()
+  const [excludedMovements, setExcludedMovements] = useState<number[]>([])
+  const selectedMovements = getCheckedMovementPositions(
+    movementTypes,
+    excludedMovements
   )
   const [metricType, setMetricType] = useState<string>('')
   const [xAxisType, setXAxisType] = useState<number>(xAxisOptions[0].id)
@@ -206,7 +213,10 @@ export const useAggregateOptionsHandler = (): AggregateOptionsHandler => {
 
     const timeOptions = createTimeOptions(timeInputs)
     const filterDirections = createFilterDirections(selectedDirections)
-    const filterMovements = createFilterMovements(selectedMovements)
+    const filterMovements = createFilterMovements(
+      movementTypes,
+      excludedMovements
+    )
 
     return {
       locationIdentifiers,
@@ -332,6 +342,7 @@ export const useAggregateOptionsHandler = (): AggregateOptionsHandler => {
     endTime,
     selectedDays,
     selectedDirections,
+    movementTypes,
     selectedMovements,
     metricType,
     binSize,
@@ -356,8 +367,8 @@ export const useAggregateOptionsHandler = (): AggregateOptionsHandler => {
     changeSelectedDirections(directions) {
       setSelectedDirections(directions)
     },
-    changeSelectedMovements(movements) {
-      setSelectedMovements(movements)
+    changeSelectedMovements(positions) {
+      setExcludedMovements(getExcludedMovementNumbers(movementTypes, positions))
     },
     changeStartDate: (date) => {
       setStartDateTime(date)

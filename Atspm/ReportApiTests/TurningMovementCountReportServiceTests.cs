@@ -193,7 +193,7 @@ public class TurningMovementCountReportServiceTests
     public async Task LeftThruRightMovement_IsIncluded(bool combine)
     {
         var result = await Run(new[] { Detector(1, 1, MovementTypes.LTR) }, Events(1, 10, 10, 10, 10), combine: combine);
-        Assert.Equal("left-thru-right", Assert.Single(result.Charts).MovementType);
+        Assert.Equal("Left-Thru-Right", Assert.Single(result.Charts).MovementType);
         Assert.Equal(40, Assert.Single(result.Table).PeakHourVolume.Value);
     }
 

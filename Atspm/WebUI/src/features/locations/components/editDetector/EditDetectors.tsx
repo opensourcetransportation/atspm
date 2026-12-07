@@ -8,13 +8,13 @@ import { hasUniqueDetectorChannels } from '@/features/locations/components/editA
 import {
   hardwareTypeOptions,
   laneTypeOptions,
-  movementTypeOptions,
 } from '@/features/locations/components/editDetector/selectOptions'
 import {
   ConfigApproach,
   useLocationStore,
 } from '@/features/locations/components/editLocation/locationStore'
 import { DetectionType } from '@/features/locations/types'
+import { useMovementTypeOptions } from '@/features/locations/utils/useMovementTypeOptions'
 import {
   alpha,
   Avatar,
@@ -75,6 +75,7 @@ const EditDetectors = ({
       channelMap: s.channelMap,
     }))
 
+  const movementTypeOptions = useMovementTypeOptions()
   const { data: dtData } = useGetDetectionType()
   const { data: ltData } = useGetLocationType()
   const detectionTypes = useMemo(

@@ -21,15 +21,12 @@ import {
   binSizeMarks,
   chartTypeOptions,
   directionFilterOptions,
-  movementFilterOptions,
 } from '../types/aggregateOptionsData'
 import { AggregateTypeSelect } from './aggregateTypeSelect'
 
 interface props {
   handler: AggregateOptionsHandler
 }
-
-const movementList = movementFilterOptions.map((movement) => movement.label)
 
 const directionFilter = directionFilterOptions.map(
   (direction) => direction.label
@@ -295,7 +292,9 @@ export const AggregateDataOptions = ({ handler }: props) => {
           </StyledPaper>
           <StyledPaper sx={{ display: 'flex' }}>
             <MultiSelectCheckbox
-              itemList={movementList}
+              itemList={handler.movementTypes.map(
+                (movementType) => movementType.label
+              )}
               selectedItems={handler.selectedMovements}
               setSelectedItems={handler.changeSelectedMovements}
               header="Movement Filters"

@@ -374,17 +374,6 @@ export const directionFilterOptions = [
   { id: 8, label: 'Southwest' },
 ]
 
-// Checkboxes in page order, each with the server's movement number.
-export const movementFilterOptions = [
-  { id: 3, label: 'Left' },
-  { id: 5, label: 'Thru-Left' },
-  { id: 1, label: 'Thru' },
-  { id: 4, label: 'Thru-Right' },
-  { id: 2, label: 'Right' },
-  { id: 7, label: 'Left-Thru-Right' },
-  { id: 0, label: 'None' },
-]
-
 export const detectionTypes = [
   { id: 0, label: 'Advanced Count' },
   { id: 1, label: 'Advanced Speed' },

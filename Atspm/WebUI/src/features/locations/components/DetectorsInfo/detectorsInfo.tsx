@@ -1,9 +1,9 @@
 import { useGetDetectionType, useGetLocationType } from '@/api/config'
 import DetectionTypesCell from '@/features/locations/components/editDetector/DetectionTypesCell'
 import { laneTypeOptions } from '@/features/locations/components/editDetector/LaneTypeCell'
-import { movementTypeOptions } from '@/features/locations/components/editDetector/MovementTypeCell'
 import { hardwareTypes } from '@/features/locations/components/editDetector/selectOptions'
 import { LocationExpanded } from '@/features/locations/types'
+import { getMovementTypeDisplay } from '@/features/locations/utils/movementTypes'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import { Box, SxProps, Theme } from '@mui/material'
@@ -205,12 +205,15 @@ function DetectorsInfo({ location }: DetectorsInfoProps) {
       editable: false,
       flex: 1,
       minWidth: 150,
+      valueFormatter: (value: string | null) =>
+        value ? getMovementTypeDisplay(value).label : '',
       renderCell: (params) => {
-        const mt = movementTypeOptions.find((opt) => opt.id === params.value)
+        if (!params.value) return null
+        const mt = getMovementTypeDisplay(params.value)
         return (
           <Box display="flex" alignItems="center">
-            <Box>{mt?.icon}</Box>
-            <Box>{mt?.description}</Box>
+            <Box>{mt.icon}</Box>
+            <Box>{mt.label}</Box>
           </Box>
         )
       },
